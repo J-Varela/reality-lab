@@ -1,6 +1,8 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+from reality_core.numerics.divergence import compute_divergence
+
 from reality_core.simulation.cavity import (
     diffuse_velocity,
     initialize_cavity,
@@ -38,3 +40,14 @@ plt.savefig("experiments/fluid/cavity_diffusion.png", dpi=160)
 print("Maximum horizontal velocity:", state.u.max())
 print("Velocity at the center:", state.u[ny // 2, nx // 2])
 print("Saved experiments/fluid/cavity_diffusion.png")
+
+divergence = compute_divergence(
+    state.u,
+    state.v,
+    dx=dx,
+    dy=dy,
+)
+
+print("\nFluid divergence diagnostics")
+print("Maximum absolute divergence:", np.max(np.abs(divergence)))
+print("Mean absolute divergence:", np.mean(np.abs(divergence)))
