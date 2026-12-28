@@ -210,6 +210,37 @@ Web application:
     npm run lint --prefix apps/web
     npm run build --prefix apps/web
 
+## Running Reality Lab Locally
+
+Install the workspace dependencies:
+
+    uv sync --locked --all-packages --dev
+    npm ci --prefix apps/web
+
+Configure the web application's local environment if one does
+not already exist:
+
+    test -e apps/web/.env.local || cp apps/web/.env.example apps/web/.env.local
+
+The default API address is `http://127.0.0.1:8000`.
+
+Run both services from the repository root.
+
+Start the FastAPI backend in one terminal:
+
+    uv run --package reality-api uvicorn reality_api.main:app --host 127.0.0.1 --port 8000 --reload
+
+Start the web interface in a second terminal:
+
+    npm run dev --prefix apps/web
+
+Open the following addresses:
+
+- Web interface: http://localhost:3000
+- API documentation: http://localhost:8000/docs
+
+Both services must remain running to execute simulations through the web interface.
+
 ## Research Status
 
 Reality Lab is an experimental research and engineering
