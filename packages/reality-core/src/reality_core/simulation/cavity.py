@@ -14,7 +14,7 @@ def initialize_cavity(
     lid_velocity: float = 1.0,
 ) -> CavityState:
     """Initialize a 2D lid-driven cavity.
-    
+
     Array axis 0 represents y.
     Array axis 1 represents x.
     """
