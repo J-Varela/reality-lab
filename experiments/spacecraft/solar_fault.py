@@ -50,7 +50,7 @@ def main() -> None:
     shed_hours = interval_hours[payload_disabled].sum()
     mission_hours = interval_hours.sum()
 
-    payload_availabity_pct = (
+    payload_commanded_on_pct = (
         (mission_hours - shed_hours) / mission_hours
     ) * 100
     shed_energy_wh = config.payload_power_w * shed_hours
@@ -67,7 +67,7 @@ def main() -> None:
     print(f"Payload disabled for {shed_hours:.2f} hours")
     print(f"Payload switching events: {switch_count}")
     print(f"Payload energy shed: {shed_energy_wh:.2f} Wh")
-    print(f"Payload availability: {payload_availabity_pct:.1f}%")
+    print(f"Payload commanded-on time: {payload_commanded_on_pct:.1f}%")
     print(f"Maximum average survival load: {max_survival_power_w:.2f} W")
 
     fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
@@ -97,6 +97,15 @@ def main() -> None:
             f"unserved demand {trace.unserved_energy_wh.sum():.2f} Wh"
         )
 
+    axes[1].plot(
+        controlled.time_s / 60,
+        controlled.battery_energy_wh,
+        label="Solar fault + controller",
+        color="#345985",
+        linestyle="-.",
+        linewidth=2,
+    )
+
     axes[0].axhline(
         config.bus_power_w + config.payload_power_w,
         color="#345985",
@@ -122,7 +131,10 @@ def main() -> None:
         ax.set_xlim(0, healthy.time_s[-1] / 60)
         ax.grid(axis="y", alpha=0.2)
         ax.legend(loc="upper right")
-    axes[0].set_title("Solar output halves at minute 100; shaded intervals are eclipse")
+    axes[0].set_title(
+        f"Solar generation: {fault.remaining_fraction:.0%} remains "
+        f"after minute {fault.starts_at_s / 60:g}"
+    )
     fig.tight_layout()
     output = Path("data/generated/spacecraft/solar_fault/solar_fault.png")
     output.parent.mkdir(parents=True, exist_ok=True)

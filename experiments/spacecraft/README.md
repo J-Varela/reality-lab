@@ -46,15 +46,14 @@ are teaching examples, not measurements of an actual spacecraft.
 PYTHONPATH=packages/reality-core/src uv run python experiments/spacecraft/solar_fault.py
 ```
 
-This comparison runs four cycles. At minute 100, available solar generation
-falls to 50% of its healthy value. The payload remains commanded on and no
-recovery controller intervenes. Unmet demand is explicitly recorded. Healthy
-and faulty runs share the same configuration.
+The current comparison runs four orbital cycles. At minute 100,
+available solar generation falls to zero.
 
-Before the fault their histories match. Afterward, the faulty spacecraft has
-12.5 W generation against 13 W demand in sunlight, so its battery cannot
-recharge. Energy at the end of each orbit is approximately 13.50, 8.58, 1.58,
-and 0 Wh. It accumulates 5.42 Wh of unserved demand by minute 360.
+Three scenarios are compared: healthy operation, an uncontrolled
+solar fault, and a solar fault with battery-aware payload control.
+
+The original experiment retained 50% of nominal solar generation.
+Both fault severities are reproduced in the comparison below.
 
 The plot is saved to `data/generated/spacecraft/solar_fault/solar_fault.png`.
 Fault onset splits integration intervals, including for coarse time steps.
@@ -82,11 +81,37 @@ payload power demand.
 
 The controlled scenario sheds 31.28 Wh of payload demand,
 reducing unserved requested demand by approximately 76.6%.
-Payload availability is 34.8%.
+Payload commanded-on time is 34.8%.
 
 This represents a tradeoff between payload availability and
 servicing the remaining requested load. It does not restore lost
 solar generation or eliminate all unserved demand.
+
+## Fault severity comparison
+
+```bash
+uv run python experiments/spacecraft/fault_severity_comparison.py
+```
+
+All energies below are in Wh.
+
+| Remaining solar | Controller | Shed | Unserved | Total foregone | Final battery |
+|---|---|---:|---:|---:|---:|
+| 50% | Off | 0.0000 | 5.4167 | 5.4167 | 0.0000 |
+| 50% | On | 14.3911 | 0.0000 | 14.3911 | 8.9744 |
+| 0% | Off | 0.0000 | 40.8333 | 40.8333 | 0.0000 |
+| 0% | On | 31.2800 | 9.5533 | 40.8333 | 0.0000 |
+
+Under partial solar loss, the controller trades payload operation
+for battery reserves.
+
+Under complete solar loss, it redistributes the energy deficit
+between deliberate payload shedding and unserved requested demand.
+
+The absolute energy balance error remains below 2e-12 Wh in all
+four scenarios.
+
+These results do not establish optimal control performance.
 
 ## Solar anomaly monitoring
 
@@ -106,6 +131,8 @@ during consecutive sunlight intervals totaling at least
 | Detection delay | 10.00 s |
 | Alarm residual | -11.95 W |
 | Healthy reference alarm | None |
+
+The monitoring experiment retains 50% of nominal solar generation after the fault.
 
 The experiment uses seeded Gaussian measurement noise and
 a known nominal illumination schedule.
