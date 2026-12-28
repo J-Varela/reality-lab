@@ -157,3 +157,44 @@ def test_fault_at_or_after_end_does_not_extend_the_run(start_time: float) -> Non
 def test_invalid_solar_fault_is_rejected(start: float, fraction: float) -> None:
     with pytest.raises(ValueError):
         SolarGenerationFault(start, fraction)
+
+def test_controller_sheds_payload_at_low_battery() -> None:
+    config = PowerConfig(
+        initial_energy_wh=10.0,
+        orbit_period_s=3600.0,
+        eclipse_duration_s=3600.0,
+    )
+
+    trace = simulate_power(
+        config,
+        orbits=1,
+        enable_controller=True,
+    )
+
+    assert np.all(trace.load_power_w == 5.0)
+    assert trace.battery_energy_wh[-1] == pytest.approx(5.0)
+    assert trace.unserved_energy_wh.sum() == pytest.approx(0.0)
+
+def test_controlled_solar_fault_preserves_energy_accounting() -> None:
+    config = PowerConfig()
+
+    trace = simulate_power(
+        config,
+        orbits=4,
+        solar_fault=SolarGenerationFault(6000),
+        enable_controller=True,
+    )
+
+    hours = np.diff(trace.time_s) / 3600.0
+
+    accounted_change = (
+        np.sum((trace.solar_power_w - trace.load_power_w) * hours)
+        - trace.curtailed_energy_wh.sum()
+        + trace.unserved_energy_wh.sum()
+    )
+
+    assert trace.battery_energy_wh[-1] - config.initial_energy_wh == (
+        pytest.approx(accounted_change, abs=1e-9)
+    )
+
+    assert np.any(trace.load_power_w == config.bus_power_w)

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, fields
 from math import isfinite
+from .spacecraft_controller import PowerMode, select_power_mode
 
 import numpy as np
 from numpy.typing import NDArray
@@ -72,6 +73,7 @@ def simulate_power(
     orbits: int = 3,
     dt_s: float = 1.0,
     solar_fault: SolarGenerationFault | None = None,
+    enable_controller: bool = False,
 ) -> PowerTrace:
     """Run an always-enabled payload, optionally with a solar-generation fault.
 
@@ -115,13 +117,27 @@ def simulate_power(
     load_power_w = np.full_like(
         solar_power_w, config.bus_power_w + config.payload_power_w
     )
-    net_energy_wh = (solar_power_w - load_power_w) * np.diff(time_s) / 3600.0
 
     energy = np.empty_like(time_s)
     energy[0] = config.initial_energy_wh
-    curtailed = np.zeros_like(net_energy_wh)
-    unserved = np.zeros_like(net_energy_wh)
-    for index, change in enumerate(net_energy_wh):
+    curtailed = np.zeros_like(solar_power_w)
+    unserved = np.zeros_like(solar_power_w)
+    current_mode = PowerMode.NORMAL
+    for index in range(len(solar_power_w)):
+        if enable_controller:
+            current_mode = select_power_mode(
+                battery_energy_wh=energy[index],
+                capacity_wh=config.capacity_wh,
+                current_mode=current_mode,
+            )
+
+            if current_mode is PowerMode.CONSERVATION:
+                load_power_w[index] = config.bus_power_w
+
+        dt_hours = (time_s[index + 1] - time_s[index]) / 3600.0
+        change = (
+            solar_power_w[index] - load_power_w[index]
+        ) * dt_hours
         available = energy[index] + change
         curtailed[index] = max(available - config.capacity_wh, 0.0)
         unserved[index] = max(-available, 0.0)

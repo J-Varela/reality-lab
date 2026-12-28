@@ -14,9 +14,61 @@ from reality_core.simulation.spacecraft_power import (
 def main() -> None:
     config = PowerConfig()
     orbits = 4
-    fault = SolarGenerationFault(starts_at_s=100 * 60, remaining_fraction=0.5)
+    fault = SolarGenerationFault(starts_at_s=100 * 60, remaining_fraction=0.0)
     healthy = simulate_power(config, orbits=orbits)
     damaged = simulate_power(config, orbits=orbits, solar_fault=fault)
+    controlled = simulate_power(
+        config,
+        orbits=orbits,
+        solar_fault=fault,
+        enable_controller=True,
+    )
+    interval_hours = np.diff(controlled.time_s) / 3600.0
+    unserved_indices = np.flatnonzero(
+        controlled.unserved_energy_wh > 0
+    )
+    payload_disabled = controlled.load_power_w == config.bus_power_w
+    switch_indices = np.flatnonzero(
+        payload_disabled[1:] != payload_disabled[:-1]
+    ) + 1
+    switch_count = np.count_nonzero(payload_disabled[1:] != payload_disabled[:-1])
+    first_shed_index = switch_indices[0]
+    remaining_energy_wh = controlled.battery_energy_wh[first_shed_index]
+    remaining_mission_hours = (
+        controlled.time_s[-1] - controlled.time_s[first_shed_index]
+    ) / 3600.0
+    max_survival_power_w = remaining_energy_wh / remaining_mission_hours
+    for index in switch_indices:
+        minute = controlled.time_s[index] / 60.0
+        state = "OFF" if payload_disabled[index] else "ON"
+        soc = controlled.battery_energy_wh[index] / config.capacity_wh
+        print(
+            f"Minute {minute:.1f}: Payload switched {state}"
+            f" (SOC {soc:.2%})"
+        )
+
+    shed_hours = interval_hours[payload_disabled].sum()
+    mission_hours = interval_hours.sum()
+
+    payload_availabity_pct = (
+        (mission_hours - shed_hours) / mission_hours
+    ) * 100
+    shed_energy_wh = config.payload_power_w * shed_hours
+
+    print(
+        f"Controlled: final battery {controlled.battery_energy_wh[-1]:.2f} Wh; "
+        f"unserved demand {controlled.unserved_energy_wh.sum():.2f} Wh"
+    )
+    if unserved_indices.size > 0:
+        first_index = unserved_indices[0]
+        first_minute = controlled.time_s[first_index] / 60.0
+        print(f"First unserved demand at minute {first_minute:.1f}")
+
+    print(f"Payload disabled for {shed_hours:.2f} hours")
+    print(f"Payload switching events: {switch_count}")
+    print(f"Payload energy shed: {shed_energy_wh:.2f} Wh")
+    print(f"Payload availability: {payload_availabity_pct:.1f}%")
+    print(f"Maximum average survival load: {max_survival_power_w:.2f} W")
 
     fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
     for trace, label, color, style in (
