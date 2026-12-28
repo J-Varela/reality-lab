@@ -1,6 +1,6 @@
 [project]
 name = "reality-api"
-version = "0.1.0"
+version = "0.1.0a1"
 description = "FastAPI service for Hermes Reality Lab"
 requires-python = ">=3.12"
 dependencies = [

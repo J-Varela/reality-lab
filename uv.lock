@@ -240,7 +240,7 @@ wheels = [
 
 [[package]]
 name = "hermes-reality-lab"
-version = "0.1.0"
+version = "0.1.0a1"
 source = { virtual = "." }
 
 [package.dev-dependencies]
@@ -865,7 +865,7 @@ wheels = [
 
 [[package]]
 name = "reality-api"
-version = "0.1.0"
+version = "0.1.0a1"
 source = { editable = "services/api" }
 dependencies = [
     { name = "fastapi" },
@@ -898,7 +898,7 @@ dev = [
 
 [[package]]
 name = "reality-core"
-version = "0.1.0"
+version = "0.1.0a1"
 source = { editable = "packages/reality-core" }
 dependencies = [
     { name = "numpy" },
