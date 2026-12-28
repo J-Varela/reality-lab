@@ -61,4 +61,62 @@ Fault onset splits integration intervals, including for coarse time steps.
 Tests also show that a fault injected during eclipse only changes solar
 telemetry after sunlight returns. This illustrates a limit on observability:
 the injection time is simulator ground truth, not a diagnosis available to a
-future health monitor. Detection, noisy sensors, and recovery are later steps.
+health monitor.
+
+## Battery-aware power management
+
+Run the comparative solar fault experiment:
+
+```bash
+MPLBACKEND=Agg uv run python experiments/spacecraft/solar_fault.py
+```
+
+The controller uses battery state-of-charge hysteresis to manage
+payload power demand.
+
+| Scenario | Final battery (Wh) | Unserved demand (Wh) |
+|---|---:|---:|
+| Healthy | 13.50 | 0.00 |
+| Solar fault | 0.00 | 40.83 |
+| Solar fault with controller | 0.00 | 9.55 |
+
+The controlled scenario sheds 31.28 Wh of payload demand,
+reducing unserved requested demand by approximately 76.6%.
+Payload availability is 34.8%.
+
+This represents a tradeoff between payload availability and
+servicing the remaining requested load. It does not restore lost
+solar generation or eliminate all unserved demand.
+
+## Solar anomaly monitoring
+
+```bash
+MPLBACKEND=Agg uv run python experiments/spacecraft/solar_monitor.py
+```
+
+The monitor receives interval telemetry and a nominal solar
+power prediction. A shortfall greater than 5 W must persist
+during consecutive sunlight intervals totaling at least
+10 seconds before an alarm is raised.
+
+| Metric | Result |
+|---|---:|
+| Injected fault time | 6000 s |
+| First alarm | 6010 s |
+| Detection delay | 10.00 s |
+| Alarm residual | -11.95 W |
+| Healthy reference alarm | None |
+
+The experiment uses seeded Gaussian measurement noise and
+a known nominal illumination schedule.
+
+Eclipse, healthy readings and telemetry gaps interrupt pending
+evidence. Alarm timestamps correspond to the availability of
+observed telemetry rather than the hidden fault injection time.
+
+These are illustrative thresholds and simulated results, not
+operationally calibrated spacecraft fault detection settings.
+A solar underproduction alarm does not identify its root cause.
+
+The health monitor and battery controller operate independently.
+Direct diagnostic-to-control integration remains future work.
